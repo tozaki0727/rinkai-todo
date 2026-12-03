@@ -194,22 +194,9 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:poin
 </div>
 
 <div class="main">
-  <!-- 左: 1週間以内のタスク -->
+  <!-- 左: 連絡事項 （2026-12-03 入れ替え。件数が多いので、一番縦に長いこの列へ） -->
   <div class="left-col">
     <div class="panel" style="flex:1">
-      <div class="phdr">
-        <span>📌</span><span class="phdr-title">1週間以内のタスク</span>
-        <span class="badge" style="background:var(--warn)" id="today-cnt">0</span>
-        <span style="flex:1"></span>
-        <span id="today-date" style="font-size:9px;color:var(--text3)"></span>
-      </div>
-      <div class="pbody" id="today-list"></div>
-    </div>
-  </div>
-
-  <!-- 中央: 連絡事項＋登録 （2026-12-03 入れ替え。前はここが「1週間以内のタスク以外」） -->
-  <div class="center-col">
-    <div class="panel">
       <div class="phdr">
         <span>📢</span><span class="phdr-title">連絡事項</span>
         <span class="badge" style="background:var(--warn)" id="notice-cnt">0</span>
@@ -226,6 +213,19 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:poin
         </div>
       </div>
       <div class="pbody" id="notice-list"></div>
+    </div>
+  </div>
+
+  <!-- 中央: 1週間以内のタスク＋登録 （2026-12-03 入れ替え。前はここが「連絡事項」） -->
+  <div class="center-col">
+    <div class="panel">
+      <div class="phdr">
+        <span>📌</span><span class="phdr-title">1週間以内のタスク</span>
+        <span class="badge" style="background:var(--warn)" id="today-cnt">0</span>
+        <span style="flex:1"></span>
+        <span id="today-date" style="font-size:9px;color:var(--text3)"></span>
+      </div>
+      <div class="pbody" id="today-list"></div>
     </div>
     <!-- 登録フォーム -->
     <div class="panel">
@@ -357,21 +357,34 @@ function load(){
     if(data){
       S = data;
       if(!S.members||!S.members.length)
-        S.members=['茂雄','細見','谷口','和田','澤'].map((n,i)=>({name:n,color:DEFAULT_COLORS[i]}));
+        S.members=['戸崎','谷口','和田','澤'].map((n,i)=>({name:n,color:DEFAULT_COLORS[i]}));
       if(typeof S.members[0]==='string')
         S.members=S.members.map((n,i)=>({name:n,color:DEFAULT_COLORS[i%DEFAULT_COLORS.length]}));
       if(!S.tasks) S.tasks=[];
       if(!S.schedules) S.schedules=[];
       if(!S.notices) S.notices=[];
+      /* ★置き場（Firebase）は【中身が空っぽの一覧を、欄ごと黙って消す】。
+         　空の [] を入れて保存しても、読み戻したときには“無い”状態で返ってくる。
+         　そのまま n.reads.includes(…) を呼ぶと、そこで止まる。
+         　2026-12-03、まさにこれで【連絡事項が2件あるのに1件も出てへんかった】。
+         　件数(🔴2)だけ出て中は真っ白。エラーの窓も出んので気づけん。
+         　読み込んだ直後に、無い欄を空の一覧として埋め直しておく。 */
+      const 一覧にする=v=>Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);
+      S.notices.forEach(n=>{n.reads=一覧にする(n.reads);});
+      S.tasks.forEach(t=>{
+        t.assignees=一覧にする(t.assignees);
+        t.memberDone=一覧にする(t.memberDone);
+        if(!t.memberDoneAt||typeof t.memberDoneAt!=='object')t.memberDoneAt={};
+      });
     } else {
       const today=new Date();
       function ad(n){const d=new Date(today);d.setDate(d.getDate()+n);return d.toISOString().split('T')[0];}
       S.tasks=[
-        {id:genId(),title:'月次在庫報告書の提出',assignees:['茂雄'],dueDate:ad(0),memo:'経理へ提出',memberDone:[],completed:false,createdAt:new Date().toISOString()},
-        {id:genId(),title:'安全点検チェックリスト記入',assignees:['細見','和田'],dueDate:ad(1),memo:'',memberDone:[],completed:false,createdAt:new Date().toISOString()},
+        {id:genId(),title:'月次在庫報告書の提出',assignees:['戸崎'],dueDate:ad(0),memo:'経理へ提出',memberDone:[],completed:false,createdAt:new Date().toISOString()},
+        {id:genId(),title:'安全点検チェックリスト記入',assignees:['谷口','和田'],dueDate:ad(1),memo:'',memberDone:[],completed:false,createdAt:new Date().toISOString()},
         {id:genId(),title:'フォークリフト月次点検',assignees:['谷口'],dueDate:ad(3),memo:'',memberDone:[],completed:false,createdAt:new Date().toISOString()},
         {id:genId(),title:'出荷ミス再発防止策の確認',assignees:[],dueDate:ad(5),memo:'全員で確認',memberDone:[],completed:false,createdAt:new Date().toISOString()},
-        {id:genId(),title:'月末報告書作成',assignees:['茂雄'],recurType:'monthend',memo:'毎月末',memberDone:[],completed:false,createdAt:new Date().toISOString()},
+        {id:genId(),title:'月末報告書作成',assignees:['戸崎'],recurType:'monthend',memo:'毎月末',memberDone:[],completed:false,createdAt:new Date().toISOString()},
         {id:genId(),title:'在庫棚卸',assignees:[],recurType:'date',recurDay:15,memo:'毎月15日',memberDone:[],completed:false,createdAt:new Date().toISOString()},
       ];
       S.schedules=[
@@ -381,7 +394,7 @@ function load(){
         {id:genId(),title:'請求書確認',type:'date',day:15},
       ];
       S.notices=[
-        {id:genId(),title:'木曜出荷集中について',body:'今週の出荷は木曜が集中しています。水曜午後から準備を早めてください。',from:'茂雄',createdAt:new Date().toISOString(),reads:[]},
+        {id:genId(),title:'木曜出荷集中について',body:'今週の出荷は木曜が集中しています。水曜午後から準備を早めてください。',from:'戸崎',createdAt:new Date().toISOString(),reads:[]},
       ];
       save();
     }
@@ -852,6 +865,7 @@ function renderMemberEdit(){
           <div style="width:16px;height:16px;border-radius:50%;background:${color};box-shadow:0 0 6px rgba(${r},${g},${b},.5);flex-shrink:0"></div>
           <span style="flex:1;font-size:13px;font-weight:700">${esc(m.name)}</span>
           <input type="color" value="${color}" style="width:38px;height:26px;padding:2px;border-radius:4px;cursor:pointer;border:1px solid var(--border);background:none" onchange="changeColor(${i},this.value)">
+          <button class="btn gh sm" onclick="renameMember(${i})">名前変更</button>
           <button class="btn da sm" onclick="delMember(${i})">削除</button>
         </div>`;
       }).join('')}
@@ -873,8 +887,42 @@ function addMember(){
   if(!name)return;if(S.members.find(m=>m.name===name)){alert('同じ名前が既にいます');return;}
   S.members.push({name,color});save();buildUI();renderMemberEdit();
 }
+/* ★名前は【持ち主の印】として、タスクや連絡事項の中にも“文字で”入っとる。
+     ・タスク … 誰のぶんか(assignees)／誰が終わったか(memberDone・memberDoneAt)
+     ・連絡事項 … 誰が出したか(from)／誰が読んだか(reads)
+   メンバー表の名前だけ直すと、そこが古い名前のまま取り残される。
+   取り残された名前は「今おらん人」扱いになって、色が灰色になり、
+   その人で絞り込んでも出てこん。エラーは出んから気づけん。（2026-12-03） */
+function renameMember(idx){
+  const old=S.members[idx].name;
+  const name=(prompt(`「${old}」の名前を変えます。新しい名前は？`,old)||'').trim();
+  if(!name||name===old)return;
+  if(S.members.find(m=>m.name===name)){alert('同じ名前が既にいます');return;}
+  const swap=a=>Array.isArray(a)?a.map(v=>v===old?name:v):a;
+  S.members[idx].name=name;
+  (S.tasks||[]).forEach(t=>{
+    t.assignees=swap(t.assignees);
+    t.memberDone=swap(t.memberDone);
+    if(t.memberDoneAt&&Object.prototype.hasOwnProperty.call(t.memberDoneAt,old)){
+      t.memberDoneAt[name]=t.memberDoneAt[old];delete t.memberDoneAt[old];
+    }
+  });
+  (S.notices||[]).forEach(n=>{
+    if(n.from===old)n.from=name;
+    n.reads=swap(n.reads);
+  });
+  if(myMember===old){myMember=name;}
+  save();buildUI();renderMemberEdit();render();
+}
 function delMember(idx){
-  const name=S.members[idx].name;if(!confirm(`「${name}」を削除しますか？`))return;
+  const name=S.members[idx].name;
+  // ★消す前に【その人に付いとる未完了のタスクが何本あるか】を見せる。
+  //   消しても中のタスクは残るが、担当が「今おらん人」になって灰色になる。
+  const nokori=(S.tasks||[]).filter(t=>!isAllDone(t)&&(t.assignees||[]).includes(name)).length;
+  const toi=nokori
+    ? `「${name}」を削除しますか？\n\n未完了のタスクが ${nokori} 本あります。\n消してもタスクは残りますが、担当が空いた扱いになります。`
+    : `「${name}」を削除しますか？`;
+  if(!confirm(toi))return;
   S.members.splice(idx,1);if(myMember===name){myMember='';document.getElementById('personal-banner').classList.remove('show');}
   save();buildUI();renderMemberEdit();render();
 }

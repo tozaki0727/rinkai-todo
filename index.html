@@ -207,19 +207,25 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:poin
     </div>
   </div>
 
-  <!-- 中央: 全タスク＋登録 -->
+  <!-- 中央: 連絡事項＋登録 （2026-12-03 入れ替え。前はここが「1週間以内のタスク以外」） -->
   <div class="center-col">
     <div class="panel">
       <div class="phdr">
-        <span>✅</span><span class="phdr-title" id="tasklist-title">1週間以内のタスク以外</span>
-        <span class="badge" id="all-cnt">0</span>
+        <span>📢</span><span class="phdr-title">連絡事項</span>
+        <span class="badge" style="background:var(--warn)" id="notice-cnt">0</span>
         <span style="flex:1"></span>
-        <select id="filter-member" style="width:75px;padding:2px 5px;font-size:10px" onchange="render()"><option value="">全員</option></select>
-        <select id="filter-status" style="width:75px;padding:2px 5px;font-size:10px;margin-left:4px" onchange="render()">
-          <option value="active">未完了</option><option value="all">すべて</option><option value="done">完了済み</option>
-        </select>
+        <button class="btn gh sm" onclick="toggleNoticeForm()" id="notice-form-btn">＋ 投稿</button>
       </div>
-      <div class="pbody" id="task-list"></div>
+      <div class="notice-post-box" id="notice-form" style="display:none">
+        <input type="text" id="notice-title" placeholder="タイトル（件名）" style="font-size:11px;padding:4px 8px">
+        <textarea id="notice-body" rows="2" placeholder="内容（任意）" style="resize:none;font-size:11px;padding:4px 8px"></textarea>
+        <div style="display:flex;gap:4px;align-items:center">
+          <select id="notice-from" style="flex:1;font-size:11px;padding:3px 6px"><option value="">投稿者を選択</option></select>
+          <button class="btn gr sm" onclick="addNotice()">投稿</button>
+          <button class="btn gh sm" onclick="toggleNoticeForm()">✕</button>
+        </div>
+      </div>
+      <div class="pbody" id="notice-list"></div>
     </div>
     <!-- 登録フォーム -->
     <div class="panel">
@@ -274,25 +280,19 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:poin
     </div>
   </div>
 
-  <!-- 右: 連絡事項(上) + 定期スケジュール(下) -->
+  <!-- 右: 1週間以内のタスク以外(上) + 定期スケジュール(下) （2026-12-03 入れ替え） -->
   <div class="right-col">
     <div class="panel">
       <div class="phdr">
-        <span>📢</span><span class="phdr-title">連絡事項</span>
-        <span class="badge" style="background:var(--warn)" id="notice-cnt">0</span>
+        <span>✅</span><span class="phdr-title" id="tasklist-title">1週間以内のタスク以外</span>
+        <span class="badge" id="all-cnt">0</span>
         <span style="flex:1"></span>
-        <button class="btn gh sm" onclick="toggleNoticeForm()" id="notice-form-btn">＋ 投稿</button>
+        <select id="filter-member" style="width:75px;padding:2px 5px;font-size:10px" onchange="render()"><option value="">全員</option></select>
+        <select id="filter-status" style="width:75px;padding:2px 5px;font-size:10px;margin-left:4px" onchange="render()">
+          <option value="active">未完了</option><option value="all">すべて</option><option value="done">完了済み</option>
+        </select>
       </div>
-      <div class="notice-post-box" id="notice-form" style="display:none">
-        <input type="text" id="notice-title" placeholder="タイトル（件名）" style="font-size:11px;padding:4px 8px">
-        <textarea id="notice-body" rows="2" placeholder="内容（任意）" style="resize:none;font-size:11px;padding:4px 8px"></textarea>
-        <div style="display:flex;gap:4px;align-items:center">
-          <select id="notice-from" style="flex:1;font-size:11px;padding:3px 6px"><option value="">投稿者を選択</option></select>
-          <button class="btn gr sm" onclick="addNotice()">投稿</button>
-          <button class="btn gh sm" onclick="toggleNoticeForm()">✕</button>
-        </div>
-      </div>
-      <div class="pbody" id="notice-list"></div>
+      <div class="pbody" id="task-list"></div>
     </div>
     <div class="panel">
       <div class="phdr">

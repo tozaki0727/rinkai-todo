@@ -39,10 +39,12 @@ body{font-family:'Yu Gothic UI','Hiragino Kaku Gothic ProN','Meiryo',sans-serif;
   height:calc(100vh - var(--hdr));overflow:hidden;}
 /* 左列：1週間以内のタスク */
 .left-col{display:flex;flex-direction:column;overflow:hidden;}
-/* 中央列：全タスク＋登録フォーム */
-.center-col{display:grid;grid-template-rows:1fr 220px;gap:8px;overflow:hidden;}
-/* 右列：連絡事項＋定期スケジュール */
-.right-col{display:grid;grid-template-rows:1fr 1fr;gap:8px;overflow:hidden;}
+/* 中央列：1週間以内のタスクだけ（2026-12-11。登録フォームは別画面へ出した。
+   戸崎さん「新規登録が邪魔で3件くらいしか表示できない」） */
+.center-col{display:grid;grid-template-rows:1fr;gap:8px;overflow:hidden;}
+/* 右列：1週間以内のタスク以外だけ（2026-12-11。定期スケジュールは別画面へ出した。
+   戸崎さん「一番右の定期スケジュールも分かってることだから表示しないで」） */
+.right-col{display:grid;grid-template-rows:1fr;gap:8px;overflow:hidden;}
 
 /* PANEL */
 .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);
@@ -182,6 +184,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:poin
   <div class="hdr-sep"></div>
   <div class="member-tabs" id="member-tabs"></div>
   <div class="spacer"></div>
+  <button class="hbtn" onclick="openSchedEdit()">📅 定期スケジュール <span class="badge" style="background:var(--purple)" id="sched-cnt">0</span></button>
   <button class="hbtn" onclick="openMemberEdit()">⚙ メンバー編集</button>
 </header>
 
@@ -224,18 +227,45 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:poin
         <span class="badge" style="background:var(--warn)" id="today-cnt">0</span>
         <span style="flex:1"></span>
         <span id="today-date" style="font-size:9px;color:var(--text3)"></span>
+        <button class="btn gh sm" style="margin-left:6px" onclick="openAddTask()">＋ 新規登録</button>
       </div>
       <div class="pbody" id="today-list"></div>
     </div>
-    <!-- 登録フォーム -->
+  </div>
+
+  <!-- 右: 1週間以内のタスク以外(上) + 定期スケジュール(下) （2026-12-03 入れ替え） -->
+  <div class="right-col">
     <div class="panel">
-      <div class="phdr" style="border-bottom-color:rgba(0,200,160,.3)">
-        <span>✏️</span><span class="phdr-title">新規登録</span>
-        <!-- タスク種別タブ -->
-        <div class="type-tabs" style="margin-left:8px">
-          <button class="type-tab act" id="tab-once" onclick="switchTab('once')">通常</button>
-          <button class="type-tab" id="tab-recur" onclick="switchTab('recur')">毎月</button>
-        </div>
+      <div class="phdr">
+        <span>✅</span><span class="phdr-title" id="tasklist-title">1週間以内のタスク以外</span>
+        <span class="badge" id="all-cnt">0</span>
+        <span style="flex:1"></span>
+        <select id="filter-member" style="width:75px;padding:2px 5px;font-size:10px" onchange="render()"><option value="">全員</option></select>
+        <select id="filter-status" style="width:75px;padding:2px 5px;font-size:10px;margin-left:4px" onchange="render()">
+          <option value="active">未完了</option><option value="all">すべて</option><option value="done">完了済み</option>
+        </select>
+      </div>
+      <div class="pbody" id="task-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ovbg" id="ovbg" onclick="closeAll()"></div>
+
+<!-- 定期スケジュール 登録・確認（2026-12-11。前は右の列に出とった）-->
+<div class="sp" id="sched-sp" style="width:520px">
+  <div class="sphdr"><h3>📅 定期スケジュール　登録・確認</h3><button class="btn gh sm" onclick="closeAll()">✕</button></div>
+  <div class="spbody" id="sched-edit-body"></div>
+</div>
+
+<!-- タスクの新規登録（2026-12-11。前は中央の列に出しっぱなしやった）-->
+<div class="sp" id="add-sp" style="width:520px">
+  <div class="sphdr"><h3>✏️ タスクの新規登録</h3>
+    <button class="btn gh sm" onclick="closeAll()">✕</button></div>
+  <div class="spbody">
+      <div class="type-tabs" style="width:180px;margin-bottom:10px">
+        <button class="type-tab act" id="tab-once" onclick="switchTab('once')">通常</button>
+        <button class="type-tab" id="tab-recur" onclick="switchTab('recur')">毎月</button>
       </div>
       <div class="ifm">
         <div class="irow">
@@ -277,41 +307,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);cursor:poin
           </div>
         </div>
       </div>
-    </div>
   </div>
-
-  <!-- 右: 1週間以内のタスク以外(上) + 定期スケジュール(下) （2026-12-03 入れ替え） -->
-  <div class="right-col">
-    <div class="panel">
-      <div class="phdr">
-        <span>✅</span><span class="phdr-title" id="tasklist-title">1週間以内のタスク以外</span>
-        <span class="badge" id="all-cnt">0</span>
-        <span style="flex:1"></span>
-        <select id="filter-member" style="width:75px;padding:2px 5px;font-size:10px" onchange="render()"><option value="">全員</option></select>
-        <select id="filter-status" style="width:75px;padding:2px 5px;font-size:10px;margin-left:4px" onchange="render()">
-          <option value="active">未完了</option><option value="all">すべて</option><option value="done">完了済み</option>
-        </select>
-      </div>
-      <div class="pbody" id="task-list"></div>
-    </div>
-    <div class="panel">
-      <div class="phdr">
-        <span>📅</span><span class="phdr-title">定期スケジュール</span>
-        <span class="badge" style="background:var(--purple)" id="sched-cnt">0</span>
-        <span style="flex:1"></span>
-        <button class="btn gh sm" onclick="openSchedEdit()">編集</button>
-      </div>
-      <div class="pbody" id="sched-list"></div>
-    </div>
-  </div>
-</div>
-
-<div class="ovbg" id="ovbg" onclick="closeAll()"></div>
-
-<!-- 定期スケジュール編集 -->
-<div class="sp" id="sched-sp">
-  <div class="sphdr"><h3>📅 定期スケジュール編集</h3><button class="btn gh sm" onclick="closeAll()">✕</button></div>
-  <div class="spbody" id="sched-edit-body"></div>
 </div>
 
 <!-- メンバー編集 -->
@@ -586,9 +582,11 @@ function renderWeek(){
   const tm=tasks.filter(t=>{const d=t.recurType?recurNextDate(t):daysUntil(t.dueDate);return d===1;});
   if(tm.length){html+=`<div class="sec-lbl">明日まで</div>`;tm.forEach(t=>{html+=renderTi(t);});}
   const wk=tasks.filter(t=>{const d=t.recurType?recurNextDate(t):daysUntil(t.dueDate);return d>=2&&d<=7;});
-  if(wk.length){html+=`<div class="sec-lbl">今週中</div>`;wk.forEach(t=>{html+=renderTi(t);});}
+  // ★「今週中」の見出しは出さん（2026-12-11 戸崎さん「すこしでも表示できるように」）
+  if(wk.length){wk.forEach(t=>{html+=renderTi(t);});}
+  // ★「📅 今週の定期作業」の見出しも出さん（2026-12-11 戸崎さん）。
+  //   中身は紫の線と紫の字で分かるので、見出しの1行ぶんを明細に回す
   if(scheds.length){
-    html+=`<div class="sec-lbl purple">📅 今週の定期作業</div>`;
     scheds.forEach(sc=>{
       const nd=schedNext(sc),dl=dLabel(nd);
       html+=`<div class="ti sched-ti"><div class="t-top" style="cursor:default">
@@ -657,19 +655,12 @@ function toggleDone(el){
   sec.style.display=open?'none':'block';el.textContent=(open?'▼':'▲')+el.textContent.slice(1);
 }
 
-/* ===== 定期スケジュール ===== */
+/* ===== 定期スケジュール =====
+   ★2026-12-11：一覧は画面に出さんようになった（戸崎さん「分かってることだから」）。
+   中身はヘッダーの「📅 定期スケジュール」を押した別画面（登録・確認）で見る。
+   ここは件数の数字だけ。 */
 function renderSched(){
-  const scheds=[...S.schedules].sort((a,b)=>(schedNext(a)??999)-(schedNext(b)??999));
-  let html='';
-  scheds.forEach(sc=>{
-    const nd=schedNext(sc),dl=nd!==null?dLabel(nd):null;
-    html+=`<div class="sched-item"><span class="sched-when">${esc(schedLabel(sc))}</span>
-      <span style="flex:1;font-size:11px">${esc(sc.title)}</span>
-      ${dl?`<span class="dbadge ${dl.cls}" style="font-size:9px">${dl.text}</span>`:''}</div>`;
-  });
-  if(!html)html=`<div class="empty"><div class="ei">📅</div>定期スケジュールなし<br><small>「編集」から追加</small></div>`;
-  document.getElementById('sched-list').innerHTML=html;
-  document.getElementById('sched-cnt').textContent=scheds.length;
+  document.getElementById('sched-cnt').textContent=S.schedules.length;
 }
 
 /* ===== タスク登録フォーム ===== */
@@ -711,6 +702,7 @@ function addTask(){
   }
 
   S.tasks.unshift(task);save();clearForm();render();
+  closeAll();   // ★登録したら別画面は閉じる（2026-12-11）
 }
 
 function getCheckedAssignees(){
@@ -928,6 +920,16 @@ function delMember(idx){
 }
 
 /* ===== 定期スケジュール編集 ===== */
+/* ★タスクの新規登録は別画面（2026-12-11）。
+   前は中央の列に出しっぱなしで、1週間以内のタスクが3件しか見えんかった
+   （もう1台のパソコンでは2件）。戸崎さん「新規登録が邪魔で…
+   連絡事項の＋投稿みたいに、右上に＋新規登録みたいに別画面で」 */
+function openAddTask(){
+  document.getElementById('ovbg').classList.add('open');
+  document.getElementById('add-sp').classList.add('open');
+  setTimeout(()=>document.getElementById('nt').focus(),260);
+}
+
 function openSchedEdit(){
   renderSchedEdit();
   document.getElementById('ovbg').classList.add('open');
